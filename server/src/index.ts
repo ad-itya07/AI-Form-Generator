@@ -7,6 +7,8 @@ import connectDB from './config/db';
 // Import routes
 import authRoutes from './routes/auth.routes';
 import formRoutes from './routes/form.routes';
+import uploadRoutes from './routes/upload.routes';
+
 
 // --- Initial Setup ---
 dotenv.config();
@@ -27,6 +29,7 @@ app.use(express.urlencoded({ extended: true }));
 // --- API Routes ---
 app.use('/api/auth', authRoutes); // All auth routes will be prefixed with /api/auth
 app.use('/api/forms', formRoutes);
+app.use('/api/upload', uploadRoutes);
 
 // --- Test Route ---
 app.get('/api/health', (req: Request, res: Response) => {
