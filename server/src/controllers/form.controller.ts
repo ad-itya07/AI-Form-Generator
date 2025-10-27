@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import { generativeModel } from "../config/gemini";
 import Form from "../models/form.model";
 import { IFormField } from "../models/form.model";
+import Submission from '../models/submission.model';
 
 // The prompt content is fine, no changes here
 const AI_SYSTEM_PROMPT = `
@@ -107,5 +108,94 @@ export const generateForm = async (req: Request, res: Response) => {
         message: "Error generating form",
         error: (error as Error).message,
       });
+  }
+};
+
+
+/**
+ * @route   GET /api/forms/public/:publicId
+ * @desc    Get a form's schema for public rendering
+ * @access  Public
+ */
+export const getFormByPublicId = async (req: Request, res: Response) => {
+  try {
+    const form = await Form.findOne({ publicId: req.params.publicId })
+                           .select('title jsonSchema'); // Only send title and schema
+    if (!form) {
+      return res.status(404).json({ message: 'Form not found' });
+    }
+    res.status(200).json(form);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: (error as Error).message });
+  }
+};
+
+/**
+ * @route   POST /api/forms/public/:publicId/submit
+ * @desc    Submit data to a public form
+ * @access  Public
+ */
+export const submitForm = async (req: Request, res: Response) => {
+  try {
+    const form = await Form.findOne({ publicId: req.params.publicId });
+    if (!form) {
+      return res.status(440).json({ message: 'Form not found or has expired' });
+    }
+
+    // req.body will be the dynamic form data:
+    // { "full_name": "John Doe", "profile_picture": "http://cloudinary.url/..." }
+    const newSubmission = new Submission({
+      form: form._id,
+      data: req.body,
+    });
+
+    await newSubmission.save();
+    res.status(201).json({ message: 'Submission received!' });
+  } catch (error) {
+    res.status(500).json({ message: 'Submission error', error: (error as Error).message });
+  }
+};
+
+/**
+ * @route   GET /api/forms
+ * @desc    Get all forms created by the logged-in user
+ * @access  Protected
+ */
+export const getUserForms = async (req: Request, res: Response) => {
+  try {
+    const forms = await Form.find({ user: req.user?._id })
+                          .select('title publicId createdAt') // Send a summary
+                          .sort({ createdAt: -1 }); // Newest first
+    res.status(200).json(forms);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: (error as Error).message });
+  }
+};
+
+/**
+ * @route   GET /api/forms/:formId/submissions
+ * @desc    Get all submissions for a specific form
+ * @access  Protected
+ */
+export const getFormSubmissions = async (req: Request, res: Response) => {
+  try {
+    // 1. Check if the form exists and belongs to the user
+    const form = await Form.findOne({ 
+      _id: req.params.formId, 
+      user: req.user?._id 
+    });
+    
+    if (!form) {
+      return res.status(404).json({ message: 'Form not found or you do not have permission' });
+    }
+
+    // 2. Get the submissions for that form
+    const submissions = await Submission.find({ form: form._id })
+                                        .sort({ createdAt: -1 });
+    
+    // We can also send back the form title
+    res.status(200).json({ formTitle: form.title, submissions: submissions });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: (error as Error).message });
   }
 };
