@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* --- Shadcn Toast Description Fix --- */
+[data-radix-toast-root] [data-description],
+[data-sonner-toast] [data-description] {
+  color: #64748b !important; /* This is a neutral slate gray */
+}
+
+/* Fallback for the utility class */
+[data-radix-toast-root] .text-muted-foreground,
+[data-sonner-toast] .text-muted-foreground {
+  color: #64748b !important; /* Uses !important to force the override */
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
