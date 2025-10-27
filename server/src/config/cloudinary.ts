@@ -18,8 +18,7 @@ export const storage = new CloudinaryStorage({
   params: async (req, file) => {
     return {
       folder: 'ai-form-uploads', // A folder name in your Cloudinary account
-      allowed_formats: ['jpg', 'png', 'jpeg', 'gif'],
-      // A unique public ID for the file
+      resource_type: "auto",      // A unique public ID for the file
       public_id: `form-upload-${Date.now()}-${file.originalname}`,
     };
   },
